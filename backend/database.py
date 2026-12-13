@@ -1,9 +1,9 @@
 from datetime import datetime, timedelta
-from pathlib import Path
+import os
 import sqlite3
 from werkzeug.security import generate_password_hash
 
-DB_PATH = Path(__file__).resolve().parent / "lab_reservations.db"
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lab_reservations.db")
 
 
 def get_connection() -> sqlite3.Connection:

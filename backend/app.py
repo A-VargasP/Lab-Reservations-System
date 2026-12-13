@@ -46,7 +46,8 @@ def login():
     if not username or not password:
         return jsonify({"error": "Invalid username or password."}), 401
 
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         user = conn.execute(
             """
             SELECT id, username, password_hash, nombre, departamento, rol
@@ -55,6 +56,8 @@ def login():
             """,
             (username,),
         ).fetchone()
+    finally:
+        conn.close()
 
     if not user or not check_password_hash(user["password_hash"], password):
         return jsonify({"error": "Invalid username or password."}), 401
@@ -106,7 +109,8 @@ def create_usuario():
     if rol not in ("Instructor", "Coordinator"):
         return jsonify({"error": "Role must be 'Instructor' or 'Coordinator'."}), 400
 
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         existing = conn.execute(
             "SELECT id FROM Usuarios WHERE username = ?", (username,)
         ).fetchone()
@@ -123,6 +127,8 @@ def create_usuario():
         )
         conn.commit()
         new_id = cursor.lastrowid
+    finally:
+        conn.close()
 
     return jsonify(
         {
@@ -138,7 +144,8 @@ def create_usuario():
 @app.delete("/api/usuarios/<int:user_id>")
 def delete_usuario(user_id: int):
     """Delete a user, protecting the primary 'admin' account."""
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         user = conn.execute(
             "SELECT id, username FROM Usuarios WHERE id = ?", (user_id,)
         ).fetchone()
@@ -153,6 +160,8 @@ def delete_usuario(user_id: int):
         conn.execute("DELETE FROM Reservas WHERE usuario_id = ?", (user_id,))
         conn.execute("DELETE FROM Usuarios WHERE id = ?", (user_id,))
         conn.commit()
+    finally:
+        conn.close()
 
     return jsonify({"message": "User deleted successfully."}), 200
 
@@ -237,7 +246,8 @@ def create_reserva():
     if cantidad_estudiantes <= 0:
         return jsonify({"error": "Number of students must be at least 1."}), 400
 
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         user = conn.execute(
             "SELECT id, rol FROM Usuarios WHERE id = ?", (usuario_id,)
         ).fetchone()
@@ -319,6 +329,8 @@ def create_reserva():
         )
         conn.commit()
         new_id = cursor.lastrowid
+    finally:
+        conn.close()
 
     return jsonify(
         {
@@ -343,7 +355,8 @@ def update_reserva_estado(reserva_id: int):
     if nuevo_estado == "Declined" and not motivo_rechazo:
         return jsonify({"error": "A decline reason is required."}), 400
 
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         existing = conn.execute(
             "SELECT id FROM Reservas WHERE id = ?", (reserva_id,)
         ).fetchone()
@@ -355,6 +368,8 @@ def update_reserva_estado(reserva_id: int):
             (nuevo_estado, motivo_rechazo if nuevo_estado == "Declined" else None, reserva_id),
         )
         conn.commit()
+    finally:
+        conn.close()
 
     return jsonify(
         {
